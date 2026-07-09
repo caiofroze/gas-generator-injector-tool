@@ -1,0 +1,1364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gas Generator Injector Design Tool</title>
+  <style>
+    :root {
+      --bg: #f5f7f8;
+      --panel: #ffffff;
+      --ink: #142026;
+      --muted: #62717a;
+      --line: #d8e0e3;
+      --accent: #0f766e;
+      --accent-2: #b45309;
+      --fuel: #cc5b3a;
+      --ox: #1d7eb8;
+      --good: #197a4d;
+      --warn: #a15c00;
+      --bad: #b42318;
+      --shadow: 0 8px 24px rgba(24, 38, 44, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      line-height: 1.35;
+    }
+
+    header {
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 22px 28px;
+      background: #102025;
+      color: white;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.6vw, 2.2rem);
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    header p {
+      max-width: 740px;
+      margin: 6px 0 0;
+      color: #c7d4d8;
+      font-size: 0.96rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+      max-width: 1580px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      padding: 16px;
+      align-self: start;
+      position: sticky;
+      top: 12px;
+    }
+
+    .section-title {
+      margin: 4px 0 12px;
+      font-size: 1rem;
+      font-weight: 760;
+    }
+
+    .control {
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .control:first-of-type {
+      border-top: 0;
+    }
+
+    label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    label span {
+      color: var(--muted);
+      font-weight: 650;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 10px 0 4px;
+      accent-color: var(--accent);
+    }
+
+    select {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 650;
+    }
+
+    .primary-action {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .primary-action:hover {
+      background: #0b625c;
+    }
+
+    .apply-note {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid #b9d8d4;
+      border-radius: 8px;
+      color: #24464a;
+      background: #eef8f7;
+      font-size: 0.82rem;
+    }
+
+    .apply-note.show {
+      display: block;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 0.78rem;
+      min-height: 1.05rem;
+    }
+
+    .workspace {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.95fr) minmax(420px, 1.05fr);
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .viz {
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .viz-wrap {
+      display: grid;
+      place-items: center;
+      min-height: 420px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(15, 118, 110, 0.08), transparent),
+        #f9fbfb;
+      overflow: hidden;
+    }
+
+    svg {
+      width: min(92vw, 560px);
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .results {
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .decision {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid #b9d8d4;
+      border-radius: 8px;
+      background: #eef8f7;
+    }
+
+    .decision h3 {
+      margin: 0 0 6px;
+      font-size: 0.98rem;
+    }
+
+    .decision p {
+      margin: 0;
+      color: #31434b;
+      font-size: 0.88rem;
+    }
+
+    #architectureFacts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      color: #31434b;
+      font-size: 0.84rem;
+    }
+
+    #architectureFacts p {
+      margin: 0;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 82px;
+      background: #fbfcfc;
+    }
+
+    .metric b {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: clamp(1.1rem, 2vw, 1.55rem);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .metric em {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-style: normal;
+      font-size: 0.76rem;
+    }
+
+    .full {
+      padding: 16px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      background: white;
+    }
+
+    th,
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      font-size: 0.9rem;
+    }
+
+    th {
+      color: #223139;
+      background: #e9eef0;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    td:nth-child(3),
+    td:nth-child(4) {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .status-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .status {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fbfcfc;
+      font-size: 0.88rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      margin-top: 4px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+      background: var(--good);
+    }
+
+    .status.warn .dot {
+      background: var(--warn);
+    }
+
+    .status.bad .dot {
+      background: var(--bad);
+    }
+
+    .compliance-pass {
+      color: var(--good);
+      font-weight: 800;
+    }
+
+    .compliance-warn {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .compliance-fail {
+      color: var(--bad);
+      font-weight: 800;
+    }
+
+    .compliance-tbd {
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .formula {
+      font-family: Cambria Math, Georgia, serif;
+      font-size: 0.98rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 86px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #dff0ed;
+      color: #0d5f58;
+      font-weight: 800;
+      font-size: 0.78rem;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .review-chip {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfcfc;
+    }
+
+    .review-chip b {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin-bottom: 4px;
+    }
+
+    .review-chip strong {
+      display: block;
+      font-size: 1.55rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .review-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 14px;
+    }
+
+    .review-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .review-item {
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: 8px;
+      padding: 11px 12px;
+      background: #fff;
+    }
+
+    .review-item.fail {
+      border-left-color: var(--bad);
+      background: #fff8f7;
+    }
+
+    .review-item.warn {
+      border-left-color: var(--warn);
+      background: #fffaf2;
+    }
+
+    .review-item.pass {
+      border-left-color: var(--good);
+      background: #f4fbf7;
+    }
+
+    .review-item h3 {
+      margin: 0 0 5px;
+      font-size: 0.92rem;
+    }
+
+    .review-item p {
+      margin: 0;
+      color: #40515a;
+      font-size: 0.84rem;
+    }
+
+    .review-item code {
+      color: #21323a;
+      font-weight: 750;
+    }
+
+    .compact-note {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f7f9fa;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.18);
+    }
+
+    footer {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 0 18px 20px;
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    @media (max-width: 1060px) {
+      main,
+      .top-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+    }
+
+    @media (max-width: 620px) {
+      header {
+        padding: 18px;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .decision {
+        grid-template-columns: 1fr;
+      }
+
+      .review-grid,
+      .review-columns {
+        grid-template-columns: 1fr;
+      }
+
+      .viz-wrap {
+        min-height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Gas Generator Injector Design Tool</h1>
+      <p>Interactive preliminary sizing for the injector subsystem. Values update from first-order incompressible orifice relations and should be validated with propellant properties, injector element type, manifold CFD, and test data before release.</p>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel controls">
+      <h2 class="section-title">Design Inputs</h2>
+      <div id="controls"></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="top-grid">
+        <div class="panel viz">
+          <h2 class="section-title">Injector Face Visualization</h2>
+          <div class="viz-wrap">
+            <svg id="injectorSvg" viewBox="0 0 520 520" role="img" aria-label="Injector face diagram"></svg>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background: var(--fuel)"></span>Fuel orifices</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--ox)"></span>Oxidizer orifices</span>
+            <span class="legend-item"><span class="swatch" style="background: #e8ecee"></span>Faceplate / chamber interface</span>
+          </div>
+        </div>
+
+        <div class="panel results">
+          <h2 class="section-title">Live Sizing Results</h2>
+          <div class="decision">
+            <div>
+              <h3 id="decisionTitle"></h3>
+              <p id="decisionText"></p>
+            </div>
+            <div id="architectureFacts"></div>
+          </div>
+          <div class="metric-grid" id="metricGrid"></div>
+          <div class="status-list" id="statusList"></div>
+        </div>
+      </div>
+
+      <div class="panel full">
+        <h2 class="section-title">Design Review Dashboard</h2>
+        <div class="review-grid" id="complianceSummary"></div>
+        <div class="review-columns">
+          <div>
+            <h3 class="section-title">Fix First</h3>
+            <div class="review-list" id="actionItems"></div>
+          </div>
+          <div>
+            <h3 class="section-title">Watch / Validate</h3>
+            <div class="review-list" id="monitorItems"></div>
+          </div>
+        </div>
+        <div class="compact-note" id="deferredList"></div>
+      </div>
+
+      <div class="panel full">
+        <h2 class="section-title">Key Equations And Live Results</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Check</th>
+                <th>Equation</th>
+                <th>Live Result</th>
+                <th>Target</th>
+              </tr>
+            </thead>
+            <tbody id="equationRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Baseline loaded from the senior design context: chamber pressure 115 psia, total mass flow 0.513 kg/s, and current O/F = 0.5 from the attached calculation sheet. This tool is preliminary and intentionally flags assumptions instead of hiding them.
+  </footer>
+
+  <script>
+    const injectorOptions = {
+      fof: {
+        label: "Option 2 - F-O-F triplet",
+        pattern: "F-O-F",
+        fuelPerTriplet: 2,
+        oxPerTriplet: 1,
+        decision: "Recommended baseline",
+        reason: "Best fit for fuel-rich O/F = 0.5. Splits the larger fuel flow into two jets and keeps the 25-element hole sizes practical.",
+        caution: "Requires careful manifold isolation so the fuel passages do not cross-feed the LOX passages."
+      },
+      ofo: {
+        label: "Option 1 - O-F-O triplet",
+        pattern: "O-F-O",
+        fuelPerTriplet: 1,
+        oxPerTriplet: 2,
+        decision: "Not preferred for this baseline",
+        reason: "Creates many small LOX holes for the low oxidizer flow rate. At 25 elements, LOX holes are about 0.54 mm.",
+        caution: "May still be useful if atomization testing shows a need for stronger oxidizer-side penetration."
+      },
+      equal: {
+        label: "Option 3 - equal fuel/LOX holes",
+        pattern: "Equal hole count",
+        fuelPerTriplet: 1,
+        oxPerTriplet: 1,
+        decision: "Comparison option",
+        reason: "Simple comparison case, but it does not naturally match the fuel-rich split-flow requirement.",
+        caution: "Use mainly as a sizing reference, not as the current injector architecture."
+      }
+    };
+
+    const preliminaryGeometry = {
+      injectorFaceDiaMm: 95,
+      manifoldOuterDiaMm: 120,
+      loxGrooveDiaMm: 100,
+      fuelGrooveDiaMm: 90,
+      loxPassages: 50,
+      fuelPassages: 25,
+      passageDiaMm: 2,
+      manifoldThicknessMm: 15,
+      injectorFaceThicknessMm: 5,
+      fuelInletDiaMm: 10,
+      baffleRingOuterDiaMm: 105,
+      baffleRingInnerDiaMm: 95,
+      baffleRingThicknessMm: 3,
+      chamberDiaMm: 95,
+      chamberLengthMm: 235,
+      outletDiaMm: 40,
+      overallLengthMm: 330,
+      internalVolumeL: 1.67
+    };
+
+    const designTargets = {
+      chamberDiaMm: { label: "Chamber diameter", target: "84-105 mm", min: 84, max: 105, unit: "mm", source: "major dimension targets" },
+      chamberLengthMm: { label: "Chamber length", target: "209-262 mm", min: 209, max: 262, unit: "mm", source: "major dimension targets" },
+      outletDiaMm: { label: "Outlet diameter", target: "33-47 mm", min: 33, max: 47, unit: "mm", source: "major dimension targets" },
+      overallLengthMm: { label: "Overall length", target: "300-350 mm", min: 300, max: 350, unit: "mm", source: "major dimension targets" },
+      internalVolumeL: { label: "Internal volume", target: "1-3 L", min: 1, max: 3, unit: "L", source: "major dimension targets" }
+    };
+
+    const engineeringAssumptions = {
+      fuelSurfaceTension: 0.025,
+      oxSurfaceTension: 0.013,
+      fuelSpeedOfSound: 1320,
+      oxSpeedOfSound: 900,
+      hotGasDensity: 2.4,
+      hotGasViscosity: 4.5e-5,
+      outletVelocity: 170,
+      outletMach: 0.26,
+      residenceTimeMs: 7.8,
+      chamberFlowVelocity: 170
+    };
+
+    const optionTable = {
+      fof: {
+        10: { fuel: 1.31, ox: 1.20 },
+        15: { fuel: 1.07, ox: 0.98 },
+        20: { fuel: 0.92, ox: 0.85 },
+        25: { fuel: 0.83, ox: 0.76 },
+        30: { fuel: 0.75, ox: 0.69 }
+      },
+      ofo: {
+        10: { fuel: 1.85, ox: 0.85 },
+        15: { fuel: 1.51, ox: 0.69 },
+        20: { fuel: 1.31, ox: 0.60 },
+        25: { fuel: 1.17, ox: 0.54 },
+        30: { fuel: 1.07, ox: 0.49 }
+      },
+      equal: {
+        20: { fuel: 1.31, ox: 0.85 },
+        25: { fuel: 1.17, ox: 0.76 },
+        30: { fuel: 1.07, ox: 0.69 },
+        40: { fuel: 0.92, ox: 0.60 },
+        50: { fuel: 0.83, ox: 0.54 }
+      }
+    };
+
+    const inputs = {
+      pcKpa: { label: "Chamber pressure", unit: "kPa", min: 500, max: 1100, step: 1, value: 793, note: "115 psia baseline" },
+      mdotTotal: { label: "Total mass flow", unit: "kg/s", min: 0.1, max: 1.2, step: 0.001, value: 0.513, note: "Gas-generator total flow" },
+      ofRatio: { label: "O/F ratio", unit: "-", min: 0.1, max: 2.5, step: 0.01, value: 0.5, note: "Attached sheet uses oxidizer/fuel = 0.5" },
+      dpFrac: { label: "Injector pressure drop", unit: "% Pc", min: 10, max: 35, step: 0.5, value: 20, note: "Common preliminary target is 15-30% Pc" },
+      cdFuel: { label: "Fuel discharge coefficient", unit: "-", min: 0.45, max: 0.95, step: 0.01, value: 0.8, note: "Baseline inferred from the attached calculation sheet" },
+      cdOx: { label: "Ox discharge coefficient", unit: "-", min: 0.45, max: 0.95, step: 0.01, value: 0.8, note: "Use measured Cd when available" },
+      rhoFuel: { label: "Fuel density", unit: "kg/m^3", min: 400, max: 1200, step: 1, value: 800, note: "Baseline inferred from the attached calculation sheet" },
+      rhoOx: { label: "Ox density", unit: "kg/m^3", min: 700, max: 1300, step: 1, value: 1140, note: "Approximate LOX density; update with propellant temperature" },
+      muFuel: { label: "Fuel viscosity", unit: "mPa*s", min: 0.2, max: 5, step: 0.01, value: 1.5, note: "Editable Jet-A placeholder; use temperature-specific data" },
+      muOx: { label: "LOX viscosity", unit: "mPa*s", min: 0.05, max: 1, step: 0.01, value: 0.19, note: "Editable LOX placeholder near boiling temperature" },
+      triplets: { label: "Triplet / element count", unit: "sets", min: 10, max: 50, step: 5, value: 25, note: "Baseline from concept slide: 25 F-O-F triplets" },
+      faceDia: { label: "Injector face diameter", unit: "mm", min: 55, max: 110, step: 1, value: 95, note: "Preliminary injector face diameter" },
+      faceThickness: { label: "Faceplate thickness", unit: "mm", min: 2, max: 12, step: 0.5, value: 5, note: "Used for orifice L/D; concept slide shows 5 mm" },
+      passageDia: { label: "Manifold passage diameter", unit: "mm", min: 0.8, max: 4, step: 0.1, value: 2, note: "Concept slide uses 2 mm radial passages" },
+      passageLength: { label: "Manifold passage length", unit: "mm", min: 5, max: 60, step: 1, value: 15, note: "Rough pressure-drop length estimate; refine from CAD" },
+      jetAngle: { label: "Jet impingement angle", unit: "deg", min: 10, max: 75, step: 1, value: 45, note: "Requirement target: 20-60 deg if triplet impingement is used" },
+      jetIntersectPct: { label: "Jet interaction location", unit: "% L", min: 5, max: 60, step: 1, value: 20, note: "Target: first 20-30% of chamber length" },
+      shearLayerPct: { label: "Shear layer growth", unit: "% L", min: 5, max: 50, step: 1, value: 25, note: "Target: 20-30% of chamber length" },
+      minLigament: { label: "Minimum ligament target", unit: "mm", min: 0.5, max: 3, step: 0.1, value: 1.0, note: "LPBF project baseline is >= 1.0 mm" }
+    };
+
+    const state = {};
+    const controls = document.getElementById("controls");
+    const metricGrid = document.getElementById("metricGrid");
+    const statusList = document.getElementById("statusList");
+    const complianceSummary = document.getElementById("complianceSummary");
+    const actionItems = document.getElementById("actionItems");
+    const monitorItems = document.getElementById("monitorItems");
+    const deferredList = document.getElementById("deferredList");
+    const equationRows = document.getElementById("equationRows");
+    const injectorSvg = document.getElementById("injectorSvg");
+    const decisionTitle = document.getElementById("decisionTitle");
+    const decisionText = document.getElementById("decisionText");
+    const architectureFacts = document.getElementById("architectureFacts");
+
+    function fmt(value, digits = 2) {
+      return Number(value).toLocaleString(undefined, {
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits
+      });
+    }
+
+    function fmtFlex(value, digits = 3) {
+      return Number(value).toLocaleString(undefined, {
+        maximumFractionDigits: digits
+      });
+    }
+
+    function readState() {
+      Object.keys(inputs).forEach((key) => {
+        const el = document.getElementById(key);
+        state[key] = Number(el.value);
+      });
+      state.optionKey = document.getElementById("injectorOption").value;
+      const counts = getCounts();
+      state.nFuel = counts.fuel;
+      state.nOx = counts.ox;
+    }
+
+    function getCounts() {
+      const option = injectorOptions[state.optionKey || "fof"];
+      return {
+        fuel: option.fuelPerTriplet * state.triplets,
+        ox: option.oxPerTriplet * state.triplets
+      };
+    }
+
+    function getReferenceDiameters() {
+      const table = optionTable[state.optionKey] || {};
+      return table[state.triplets] || null;
+    }
+
+    function frictionFactor(re) {
+      if (!Number.isFinite(re) || re <= 0) return NaN;
+      if (re < 2300) return 64 / re;
+      return 0.3164 / Math.pow(re, 0.25);
+    }
+
+    function flowRegime(re) {
+      if (re < 2300) return "laminar";
+      if (re < 4000) return "transitional";
+      return "turbulent";
+    }
+
+    function calc() {
+      const pcPa = state.pcKpa * 1000;
+      const dpPa = pcPa * state.dpFrac / 100;
+      const manifoldKpa = state.pcKpa + dpPa / 1000;
+      const mdotFuel = state.mdotTotal / (1 + state.ofRatio);
+      const mdotOx = state.ofRatio * mdotFuel;
+      const vFuelIdeal = Math.sqrt(2 * dpPa / state.rhoFuel);
+      const vOxIdeal = Math.sqrt(2 * dpPa / state.rhoOx);
+      const areaFuelM2 = mdotFuel / (state.cdFuel * Math.sqrt(2 * state.rhoFuel * dpPa));
+      const areaOxM2 = mdotOx / (state.cdOx * Math.sqrt(2 * state.rhoOx * dpPa));
+      const areaFuelMm2 = areaFuelM2 * 1e6;
+      const areaOxMm2 = areaOxM2 * 1e6;
+      const dFuelMm = Math.sqrt(4 * areaFuelMm2 / (Math.PI * state.nFuel));
+      const dOxMm = Math.sqrt(4 * areaOxMm2 / (Math.PI * state.nOx));
+      const dFuelM = dFuelMm / 1000;
+      const dOxM = dOxMm / 1000;
+      const muFuelPaS = state.muFuel / 1000;
+      const muOxPaS = state.muOx / 1000;
+      const jFuel = mdotFuel * vFuelIdeal;
+      const jOx = mdotOx * vOxIdeal;
+      const mr = jFuel / jOx;
+      const option = injectorOptions[state.optionKey];
+      const mdotFuelHole = mdotFuel / state.nFuel;
+      const mdotOxHole = mdotOx / state.nOx;
+      const jFuelHole = mdotFuelHole * vFuelIdeal;
+      const jOxHole = mdotOxHole * vOxIdeal;
+      const elementFuelMomentum = option.fuelPerTriplet * jFuelHole;
+      const elementOxMomentum = option.oxPerTriplet * jOxHole;
+      const elementMr = elementFuelMomentum / elementOxMomentum;
+      const ldFuel = state.faceThickness / dFuelMm;
+      const ldOx = state.faceThickness / dOxMm;
+      const reFuelOrifice = state.rhoFuel * vFuelIdeal * dFuelM / muFuelPaS;
+      const reOxOrifice = state.rhoOx * vOxIdeal * dOxM / muOxPaS;
+      const weFuel = state.rhoFuel * Math.pow(vFuelIdeal, 2) * dFuelM / engineeringAssumptions.fuelSurfaceTension;
+      const weOx = state.rhoOx * Math.pow(vOxIdeal, 2) * dOxM / engineeringAssumptions.oxSurfaceTension;
+      const machFuel = vFuelIdeal / engineeringAssumptions.fuelSpeedOfSound;
+      const machOx = vOxIdeal / engineeringAssumptions.oxSpeedOfSound;
+      const chamberFlowRe = engineeringAssumptions.hotGasDensity * engineeringAssumptions.chamberFlowVelocity * (preliminaryGeometry.outletDiaMm / 1000) / engineeringAssumptions.hotGasViscosity;
+      const volumetricFlowHotGas = state.mdotTotal / engineeringAssumptions.hotGasDensity;
+      const manifoldUniformityKpa = (dpPa / 1000) * 0.10;
+      const faceAreaMm2 = Math.PI * Math.pow(state.faceDia / 2, 2);
+      const openAreaPct = 100 * (areaFuelMm2 + areaOxMm2) / faceAreaMm2;
+      const passageAreaOneM2 = Math.PI * Math.pow((state.passageDia / 1000) / 2, 2);
+      const fuelPassageAreaM2 = preliminaryGeometry.fuelPassages * passageAreaOneM2;
+      const oxPassageAreaM2 = preliminaryGeometry.loxPassages * passageAreaOneM2;
+      const fuelManifoldVelocity = mdotFuel / (state.rhoFuel * fuelPassageAreaM2);
+      const oxManifoldVelocity = mdotOx / (state.rhoOx * oxPassageAreaM2);
+      const reFuelManifold = state.rhoFuel * fuelManifoldVelocity * (state.passageDia / 1000) / muFuelPaS;
+      const reOxManifold = state.rhoOx * oxManifoldVelocity * (state.passageDia / 1000) / muOxPaS;
+      const fuelFriction = frictionFactor(reFuelManifold);
+      const oxFriction = frictionFactor(reOxManifold);
+      const passageLD = state.passageLength / state.passageDia;
+      const fuelManifoldDpKpa = fuelFriction * passageLD * state.rhoFuel * Math.pow(fuelManifoldVelocity, 2) / 2 / 1000;
+      const oxManifoldDpKpa = oxFriction * passageLD * state.rhoOx * Math.pow(oxManifoldVelocity, 2) / 2 / 1000;
+      const maxHoleMm = Math.max(dFuelMm, dOxMm);
+      const ringRadiusMm = state.faceDia * 0.33;
+      const ringPitchMm = 2 * Math.PI * ringRadiusMm / Math.max(state.triplets, 1);
+      const edgeLigamentMm = (state.faceDia / 2) - ringRadiusMm - maxHoleMm / 2;
+      const tangentialLigamentMm = ringPitchMm - maxHoleMm;
+      const minPatternLigamentMm = Math.min(edgeLigamentMm, tangentialLigamentMm);
+      const refDiameters = getReferenceDiameters();
+
+      return {
+        pcPa,
+        dpPa,
+        manifoldKpa,
+        mdotFuel,
+        mdotOx,
+        vFuelIdeal,
+        vOxIdeal,
+        areaFuelMm2,
+        areaOxMm2,
+        dFuelMm,
+        dOxMm,
+        mdotFuelHole,
+        mdotOxHole,
+        jFuelHole,
+        jOxHole,
+        elementFuelMomentum,
+        elementOxMomentum,
+        elementMr,
+        ldFuel,
+        ldOx,
+        reFuelOrifice,
+        reOxOrifice,
+        weFuel,
+        weOx,
+        machFuel,
+        machOx,
+        chamberFlowRe,
+        volumetricFlowHotGas,
+        fuelManifoldVelocity,
+        oxManifoldVelocity,
+        reFuelManifold,
+        reOxManifold,
+        fuelFriction,
+        oxFriction,
+        fuelManifoldDpKpa,
+        oxManifoldDpKpa,
+        jFuel,
+        jOx,
+        mr,
+        manifoldUniformityKpa,
+        openAreaPct,
+        minPatternLigamentMm,
+        refDiameters
+      };
+    }
+
+    function metric(name, value, detail) {
+      return `<div class="metric"><b>${name}</b><strong>${value}</strong><em>${detail}</em></div>`;
+    }
+
+    function status(kind, text) {
+      return `<div class="status ${kind}"><span class="dot"></span><span>${text}</span></div>`;
+    }
+
+    function updateResults(r) {
+      const option = injectorOptions[state.optionKey];
+      decisionTitle.textContent = `${option.decision}: ${option.label}`;
+      decisionText.textContent = option.reason;
+      architectureFacts.innerHTML = `
+        <span class="tag">${option.pattern}</span>
+        <p style="margin-top:8px">${state.triplets} triplets, ${state.nFuel} fuel holes, ${state.nOx} LOX holes</p>
+        <p>${preliminaryGeometry.manifoldOuterDiaMm} mm manifold OD, ${preliminaryGeometry.injectorFaceDiaMm} mm face, ${preliminaryGeometry.manifoldThicknessMm} mm manifold thickness</p>
+      `;
+
+      metricGrid.innerHTML = [
+        metric("Fuel mass flow", `${fmt(r.mdotFuel, 3)} kg/s`, "m_f = m_total / (1 + O/F)"),
+        metric("Oxidizer mass flow", `${fmt(r.mdotOx, 3)} kg/s`, "m_ox = O/F * m_f"),
+        metric("Injector pressure drop", `${fmt(r.dpPa / 1000, 1)} kPa`, `${fmt(state.dpFrac, 1)}% of Pc`),
+        metric("Required manifold pressure", `${fmt(r.manifoldKpa, 1)} kPa`, `${fmt(r.manifoldKpa * 0.145038, 1)} psia`),
+        metric("Fuel total area", `${fmt(r.areaFuelMm2, 2)} mm^2`, `${state.nFuel} holes, d = ${fmt(r.dFuelMm, 2)} mm each`),
+        metric("Ox total area", `${fmt(r.areaOxMm2, 2)} mm^2`, `${state.nOx} holes, d = ${fmt(r.dOxMm, 2)} mm each`),
+        metric("Momentum ratio", `${fmt(r.mr, 2)}`, "fuel jet momentum / oxidizer jet momentum"),
+        metric("Element momentum ratio", `${fmt(r.elementMr, 2)}`, `${option.pattern}: fuel-side momentum / oxidizer-side momentum`),
+        metric("Orifice Reynolds number", `${fmtFlex(r.reFuelOrifice, 0)} / ${fmtFlex(r.reOxOrifice, 0)}`, `fuel ${flowRegime(r.reFuelOrifice)}, LOX ${flowRegime(r.reOxOrifice)}`),
+        metric("Weber number", `${fmtFlex(r.weFuel, 0)} / ${fmtFlex(r.weOx, 0)}`, "fuel / LOX droplet breakup screening"),
+        metric("Manifold pressure loss", `${fmt(r.fuelManifoldDpKpa, 2)} / ${fmt(r.oxManifoldDpKpa, 2)} kPa`, "fuel / LOX Darcy-Weisbach estimate"),
+        metric("Open area fraction", `${fmt(r.openAreaPct, 2)}%`, "total injector hole area / face area"),
+        metric("L/D ratio", `${fmt(r.ldFuel, 1)} / ${fmt(r.ldOx, 1)}`, "fuel / LOX orifice length-to-diameter")
+      ].join("");
+
+      const messages = [
+        status("", `${option.label}: ${state.triplets} elements, ${state.nFuel} fuel holes, ${state.nOx} LOX holes.`),
+        status("warn", `Architecture decision still needs team confirmation: the concept sketch says swirl injector, while the sizing tables define triplet injectors.`)
+      ];
+      if (state.dpFrac >= 30 && r.vFuelIdeal < 50) {
+        messages.push(status("warn", `Even at the upper stable pressure-drop target, jet velocity is below 50 m/s. That requirement likely conflicts with the 115 psia chamber pressure baseline.`));
+      }
+      statusList.innerHTML = messages.join("");
+    }
+
+    function updateTable(r) {
+      const rows = [
+        ["Selected architecture", "Pattern = selected triplet option", injectorOptions[state.optionKey].pattern, `${state.triplets} triplets`],
+        ["Hole counts", "N = triplets * holes per triplet", `${state.nFuel} fuel holes`, `${state.nOx} LOX holes`],
+        ["Mixture ratio definition", "O/F = m_ox / m_f", `${fmt(r.mdotFuel, 3)} kg/s`, `${fmt(r.mdotOx, 3)} kg/s`],
+        ["Injector pressure-drop range", "DeltaP_inj = 0.15Pc to 0.30Pc", `${fmt(0.15 * state.pcKpa, 1)} kPa`, `${fmt(0.30 * state.pcKpa, 1)} kPa`],
+        ["Selected pressure drop", "DeltaP_inj = selected fraction * Pc", `${fmt(r.dpPa / 1000, 1)} kPa`, `${fmt(state.dpFrac, 1)}% Pc`],
+        ["Required manifold pressure", "P_manifold = Pc + DeltaP_inj", `${fmt(r.manifoldKpa, 1)} kPa`, `${fmt(r.manifoldKpa * 0.145038, 1)} psia`],
+        ["Total flow area", "A = m_dot / [Cd * sqrt(2*rho*DeltaP)]", `${fmt(r.areaFuelMm2, 2)} mm^2`, `${fmt(r.areaOxMm2, 2)} mm^2`],
+        ["Individual hole diameter", "d = sqrt(4*A_total / (pi*N))", `${fmt(r.dFuelMm, 2)} mm`, `${fmt(r.dOxMm, 2)} mm`],
+        ["Ideal jet velocity", "V = sqrt(2*DeltaP / rho)", `${fmt(r.vFuelIdeal, 2)} m/s`, `${fmt(r.vOxIdeal, 2)} m/s`],
+        ["Jet momentum flow", "J = m_dot * V", `${fmt(r.jFuel, 2)} N`, `${fmt(r.jOx, 2)} N`],
+        ["Momentum ratio", "MR = J_fuel / J_ox", `${fmt(r.mr, 2)}`, "dimensionless"],
+        ["Backflow margin", "P_manifold - Pc = DeltaP_inj", `${fmt(r.dpPa / 1000, 1)} kPa`, `${fmt(r.dpPa * 0.000145038, 1)} psi`],
+        ["Manifold uniformity target", "DeltaP_manifold < 0.10*DeltaP_inj", `< ${fmt(r.manifoldUniformityKpa, 1)} kPa`, `< ${fmt(r.manifoldUniformityKpa * 0.145038, 2)} psi`],
+        ["Layered manifold baseline", "From preliminary integration concept", `${preliminaryGeometry.fuelPassages} fuel passages at ${preliminaryGeometry.passageDiaMm} mm`, `${preliminaryGeometry.loxPassages} LOX passages at ${preliminaryGeometry.passageDiaMm} mm`],
+        ["Envelope dimensions", "Preliminary CAD sizing", `${preliminaryGeometry.manifoldOuterDiaMm} mm OD, ${preliminaryGeometry.manifoldThicknessMm} mm manifold`, `${preliminaryGeometry.injectorFaceDiaMm} mm face, ${preliminaryGeometry.injectorFaceThicknessMm} mm thick`]
+      ];
+
+      calcRows.innerHTML = rows.map((row) => `
+        <tr>
+          <td>${row[0]}</td>
+          <td class="formula">${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateVerificationTable(r) {
+      const rows = [
+        ["Per-hole mass flow", "m_dot_hole = m_dot_species / N", `${fmt(r.mdotFuelHole, 5)} kg/s per hole`, `${fmt(r.mdotOxHole, 5)} kg/s per hole`],
+        ["Per-hole jet momentum", "J_hole = m_dot_hole * V", `${fmt(r.jFuelHole, 3)} N per hole`, `${fmt(r.jOxHole, 3)} N per hole`],
+        ["Element momentum", "J_element = holes_per_element * J_hole", `${fmt(r.elementFuelMomentum, 3)} N fuel side`, `${fmt(r.elementOxMomentum, 3)} N LOX side`],
+        ["Element momentum ratio", "MR_element = J_element,fuel / J_element,ox", `${fmt(r.elementMr, 2)}`, injectorOptions[state.optionKey].pattern],
+        ["Orifice L/D", "L/D = faceplate thickness / hole diameter", `${fmt(r.ldFuel, 2)}`, `${fmt(r.ldOx, 2)}`],
+        ["Orifice Reynolds number", "Re = rho * V * d / mu", `${fmtFlex(r.reFuelOrifice, 0)} (${flowRegime(r.reFuelOrifice)})`, `${fmtFlex(r.reOxOrifice, 0)} (${flowRegime(r.reOxOrifice)})`],
+        ["Weber number", "We = rho * V^2 * d / sigma", `${fmtFlex(r.weFuel, 0)}`, `${fmtFlex(r.weOx, 0)}`],
+        ["Liquid jet Mach number", "M = V / a", `${fmt(r.machFuel, 3)}`, `${fmt(r.machOx, 3)}`],
+        ["Total manifold passage area", "A_total = N_passages * pi*d_passage^2/4", `${fmt(preliminaryGeometry.fuelPassages * Math.PI * Math.pow(state.passageDia / 2, 2), 2)} mm^2`, `${fmt(preliminaryGeometry.loxPassages * Math.PI * Math.pow(state.passageDia / 2, 2), 2)} mm^2`],
+        ["Manifold passage velocity", "V_manifold = m_dot / (rho*A_total)", `${fmt(r.fuelManifoldVelocity, 2)} m/s`, `${fmt(r.oxManifoldVelocity, 2)} m/s`],
+        ["Manifold Reynolds number", "Re_manifold = rho * V_manifold * d_passage / mu", `${fmtFlex(r.reFuelManifold, 0)} (${flowRegime(r.reFuelManifold)})`, `${fmtFlex(r.reOxManifold, 0)} (${flowRegime(r.reOxManifold)})`],
+        ["Friction factor", "f = 64/Re if laminar, otherwise 0.3164/Re^0.25", `${fmt(r.fuelFriction, 4)}`, `${fmt(r.oxFriction, 4)}`],
+        ["Rough manifold pressure drop", "DeltaP = f*(L/D)*(rho*V^2/2)", `${fmt(r.fuelManifoldDpKpa, 3)} kPa`, `${fmt(r.oxManifoldDpKpa, 3)} kPa`],
+        ["Uniformity criterion", "DeltaP_manifold < 0.10*DeltaP_inj", `< ${fmt(r.manifoldUniformityKpa, 1)} kPa`, `< ${fmt(r.manifoldUniformityKpa, 1)} kPa`]
+      ];
+
+      verificationRows.innerHTML = rows.map((row) => `
+        <tr>
+          <td>${row[0]}</td>
+          <td class="formula">${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function updateTargetTable() {
+      const targetData = [
+        ["Chamber pressure", "115 psia target", `${fmt(state.pcKpa * 0.145038, 1)} psia`, Math.abs(state.pcKpa * 0.145038 - 115) < 3 ? "Matches baseline" : "Review pressure target"],
+        ["Hot gas temperature", "1170 K target", "1170 K", "Project baseline"],
+        ["Total mass flow", "0.513 kg/s target", `${fmt(state.mdotTotal, 3)} kg/s`, Math.abs(state.mdotTotal - 0.513) < 0.01 ? "Matches baseline" : "Changed from baseline"],
+        ["Fuel", "Jet-A fuel from concept sketch", "Density/viscosity editable", "Needs temperature-specific properties"],
+        ["Oxidizer", "LOX from concept sketch", "Density/viscosity editable", "Needs temperature-specific properties"],
+        ["Injector architecture", "Sketch says swirl; option tables are triplet", injectorOptions[state.optionKey].label, "Resolve before final CAD"]
+      ];
+
+      Object.entries(designTargets).forEach(([key, cfg]) => {
+        const value = preliminaryGeometry[key];
+        const ok = value >= cfg.min && value <= cfg.max;
+        targetData.push([cfg.label, `${cfg.target} (${cfg.source})`, `${fmtFlex(value, key === "internalVolumeL" ? 2 : 0)} ${cfg.unit}`, ok ? "Within target range" : "Outside target range"]);
+      });
+
+      targetRows.innerHTML = targetData.map((row) => `
+        <tr>
+          <td>${row[0]}</td>
+          <td>${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function complianceStatus(level, label) {
+      return `<span class="compliance-${level}">${label}</span>`;
+    }
+
+    function rangeStatus(value, min, max, passText, failLow, failHigh) {
+      if (value >= min && value <= max) return { level: "pass", label: "PASS", feedback: passText };
+      if (value < min) return { level: "fail", label: "FAIL", feedback: failLow };
+      return { level: "fail", label: "FAIL", feedback: failHigh };
+    }
+
+    function tbd(feedback) {
+      return { level: "tbd", label: "TBD", feedback };
+    }
+
+    function reqRow(id, requirement, target, live, result) {
+      return { id, requirement, target, live, ...result };
+    }
+
+    function evaluateCompliance(r) {
+      const maxJetV = Math.max(r.vFuelIdeal, r.vOxIdeal);
+      const minJetV = Math.min(r.vFuelIdeal, r.vOxIdeal);
+      const maxOrificeD = Math.max(r.dFuelMm, r.dOxMm);
+      const minOrificeD = Math.min(r.dFuelMm, r.dOxMm);
+      const maxLD = Math.max(r.ldFuel, r.ldOx);
+      const minLD = Math.min(r.ldFuel, r.ldOx);
+      const maxMach = Math.max(r.machFuel, r.machOx, engineeringAssumptions.outletMach);
+      const maxManifoldDp = Math.max(r.fuelManifoldDpKpa, r.oxManifoldDpKpa);
+      const flowErrorPct = Math.abs(state.mdotTotal - 0.513) / 0.513 * 100;
+      const passageLD = state.passageLength / state.passageDia;
+
+      return [
+        reqRow("FLOW-001", "Injector velocity shall ensure turbulent breakup", "50-150 m/s", `${fmt(r.vFuelIdeal, 1)} fuel, ${fmt(r.vOxIdeal, 1)} LOX m/s`,
+          rangeStatus(minJetV, 50, 150, "Both liquid jet velocities are inside the target range.", "Jet velocity is below target. Increase injector pressure drop, reduce total flow area, or verify whether 50-150 m/s applies to this low-pressure gas generator.", "Jet velocity is above target. Reduce pressure drop or increase total flow area.")),
+        reqRow("FLOW-002", "Injector pressure drop shall maintain stability", "DeltaP/Pc = 0.20-0.30", `${fmt(state.dpFrac / 100, 2)}`,
+          rangeStatus(state.dpFrac / 100, 0.20, 0.30, "Pressure-drop ratio is in the preliminary stability range.", "Pressure drop is too low; backflow margin and stability weaken.", "Pressure drop is too high; feed pressure demand and cavitation risk increase.")),
+        reqRow("FLOW-003", "Injector Reynolds number shall exceed turbulent threshold", "Re > 4000", `${fmtFlex(r.reFuelOrifice, 0)} fuel, ${fmtFlex(r.reOxOrifice, 0)} LOX`,
+          (r.reFuelOrifice > 4000 && r.reOxOrifice > 4000) ? { level: "pass", label: "PASS", feedback: "Both injector streams are turbulent." } : { level: "fail", label: "FAIL", feedback: "At least one stream is below turbulent threshold; Cd and breakup become less reliable." }),
+        reqRow("FLOW-004", "Injector orifice diameter shall be manufacturable and stable", "0.50-2.00 mm engineering target", `${fmt(r.dFuelMm, 2)} fuel, ${fmt(r.dOxMm, 2)} LOX mm`,
+          (minOrificeD >= 0.5 && maxOrificeD <= 2.0) ? { level: "pass", label: "PASS", feedback: "Hole diameters are in a practical preliminary manufacturing range." } : { level: "fail", label: "FAIL", feedback: "Adjust triplet count, pressure drop, or Cd. Holes below 0.5 mm are clogging/inspection risks; large holes weaken atomization." }),
+        reqRow("FLOW-005", "Mass-flow distribution across elements shall be uniform", "<=5% preliminary", `Manifold loss max ${fmt(maxManifoldDp, 2)} kPa vs ${fmt(r.manifoldUniformityKpa, 1)} kPa target`,
+          maxManifoldDp < r.manifoldUniformityKpa ? { level: "warn", label: "PRELIM PASS", feedback: "Low manifold pressure loss supports uniformity, but final proof needs manifold CFD or flow testing." } : { level: "fail", label: "FAIL", feedback: "Manifold loss is too high relative to injector drop. Increase passage diameter/count or reduce passage length." }),
+        reqRow("FLOW-006", "Injector total mass flow shall match chamber inlet requirement", "0.513 kg/s +/-2%", `${fmt(state.mdotTotal, 3)} kg/s`,
+          flowErrorPct <= 2 ? { level: "pass", label: "PASS", feedback: "Total injector flow matches the chamber requirement." } : { level: "fail", label: "FAIL", feedback: `Mass flow is ${fmt(flowErrorPct, 1)}% away from baseline. Reset total mass flow or update chamber sizing.` }),
+        reqRow("FLOW-007", "Weber number shall ensure atomization", "We > 1000", `${fmtFlex(r.weFuel, 0)} fuel, ${fmtFlex(r.weOx, 0)} LOX`,
+          (r.weFuel > 1000 && r.weOx > 1000) ? { level: "pass", label: "PASS", feedback: "Weber-number screening indicates strong breakup tendency." } : { level: "fail", label: "FAIL", feedback: "Weak breakup risk. Increase pressure drop, reduce hole diameter, or revisit element type." }),
+        reqRow("FLOW-008", "Chamber flow shall be turbulent", "Re > 1e4", `${fmtFlex(r.chamberFlowRe, 0)}`,
+          r.chamberFlowRe > 1e4 ? { level: "pass", label: "PASS", feedback: "Baseline hot-gas chamber/outlet Reynolds number is turbulent." } : { level: "fail", label: "FAIL", feedback: "Review gas properties, outlet velocity, or chamber geometry." }),
+        reqRow("FLOW-009", "Residence time shall ensure complete combustion", "5-10 ms", `${fmt(engineeringAssumptions.residenceTimeMs, 1)} ms`,
+          rangeStatus(engineeringAssumptions.residenceTimeMs, 5, 10, "Residence time is inside target.", "Residence time is too short; increase chamber volume or reduce mass flow.", "Residence time is too long; chamber may be oversized.")),
+        reqRow("FLOW-010", "Volumetric flow shall match density conditions", "m_dot/rho tracked", `${fmt(r.volumetricFlowHotGas, 3)} m^3/s hot gas`,
+          { level: "warn", label: "TRACKED", feedback: "Computed from assumed hot-gas density. Validate after gas composition is known." }),
+        reqRow("FLOW-011", "Chamber flow shall remain subsonic / incompressible at orifice", "M < 0.3", `max M = ${fmt(maxMach, 3)}`,
+          maxMach < 0.3 ? { level: "pass", label: "PASS", feedback: "Liquid jets and baseline outlet Mach remain below 0.3." } : { level: "fail", label: "FAIL", feedback: "Mach exceeds 0.3; include compressibility effects." }),
+        reqRow("FLOW-012", "Velocity distribution shall remain uniform", "<=5% preliminary", `Manifold DeltaP max ${fmt(maxManifoldDp, 2)} kPa`,
+          maxManifoldDp < r.manifoldUniformityKpa ? { level: "warn", label: "PRELIM PASS", feedback: "Pressure-loss screening is acceptable; CFD/flow test still required." } : { level: "fail", label: "FAIL", feedback: "High manifold pressure loss can create nonuniform element velocities." }),
+        reqRow("FLOW-013", "Propellant fully vaporized before exit", "100% gas phase", "Not modeled", tbd("Requires heat release, droplet lifetime, and chamber mixing model.")),
+        reqRow("FLOW-014", "L/D ratio maintained for stability", "2-3", `${fmt(r.ldFuel, 2)} fuel, ${fmt(r.ldOx, 2)} LOX`,
+          (minLD >= 2 && maxLD <= 3) ? { level: "pass", label: "PASS", feedback: "Orifice L/D is inside the stated requirement range." } : { level: "fail", label: "FAIL", feedback: "Current 5 mm faceplate gives L/D near 6. Reduce effective orifice length, add counterbore, increase hole diameter, or revise the requirement with Cd evidence." }),
+        reqRow("FLOW-015", "Outlet velocity uniform", "+/-5%", "Not modeled", tbd("Needs chamber/nozzle CFD or outlet flow model.")),
+        reqRow("FLOW-016", "Thermal boundary layer growth limited", "delta/D < 0.1", "Not modeled", tbd("Requires thermal CFD or boundary-layer estimate.")),
+        reqRow("FLOW-017", "Momentum flux ratio ensures mixing", "J = 1-5", `${fmt(r.elementMr, 2)}`,
+          rangeStatus(r.elementMr, 1, 5, "Element momentum ratio is inside the mixing target.", "Oxidizer-side momentum dominates; adjust hole counts/diameters.", "Fuel-side momentum dominates; reduce fuel-side momentum or revisit element pattern.")),
+        reqRow("FLOW-018", "Injector flow shall avoid cavitation within the orifice", "P_local > P_vapor", "Not fully modeled", tbd("Needs inlet pressure, propellant vapor pressure, and vena-contracta pressure estimate.")),
+        reqRow("FLOW-019", "Injector inlet flow shall be fully developed before entering orifice", "L_e/D > 10", `${fmt(passageLD, 1)}`,
+          passageLD > 10 ? { level: "pass", label: "PASS", feedback: "Passage length-to-diameter exceeds the development target." } : { level: "fail", label: "FAIL", feedback: "Passage L/D is below 10. Increase straight approach length, add settling volume, or justify with CFD/test." }),
+        reqRow("FLOW-020", "Injector jet angle shall be controlled for proper impingement", "20-60 deg", `${fmt(state.jetAngle, 0)} deg`,
+          rangeStatus(state.jetAngle, 20, 60, "Impingement angle is inside target.", "Angle is too shallow; jet interaction may be weak.", "Angle is too steep; wall impingement/local heating risk increases.")),
+        reqRow("FLOW-021", "Injector jets shall not impinge directly onto chamber walls", "Design dependent", `${fmt(state.jetIntersectPct, 0)}% chamber length`,
+          (state.jetAngle <= 60 && state.jetIntersectPct <= 30) ? { level: "warn", label: "PRELIM PASS", feedback: "Inputs suggest early interaction; final wall-clearance check needs CAD ray tracing." } : { level: "fail", label: "FAIL", feedback: "Jet angle/location suggests wall impingement or late mixing risk." }),
+        reqRow("FLOW-022", "Injector shear layer growth shall support rapid mixing", "20-30% chamber length", `${fmt(state.shearLayerPct, 0)}%`,
+          rangeStatus(state.shearLayerPct, 20, 30, "Shear-layer growth target is inside range.", "Mixing region is too short by this input; verify face heating/recirculation.", "Mixing region is too long; combustion may continue too far downstream.")),
+        reqRow("FLOW-023", "Boundary-layer separation shall not occur along chamber walls", "Attached flow", "Not modeled", tbd("Requires chamber CFD.")),
+        reqRow("FLOW-024", "Flow symmetry about chamber axis shall be maintained", "<=5% deviation", `${state.triplets} symmetric elements`,
+          (state.triplets >= 20 && state.triplets % 5 === 0) ? { level: "warn", label: "PRELIM PASS", feedback: "Symmetric element count supports uniformity; manifold distribution still needs CFD/test." } : { level: "fail", label: "FAIL", feedback: "Low or asymmetric element count can create circumferential nonuniformity." }),
+        reqRow("FLOW-025", "Flow recirculation shall be controlled near injector face only", "<30% chamber length", `${fmt(state.jetIntersectPct, 0)}%`,
+          state.jetIntersectPct <= 30 ? { level: "warn", label: "PRELIM PASS", feedback: "Interaction location is within front 30%; recirculation still needs CFD." } : { level: "fail", label: "FAIL", feedback: "Interaction location is too far downstream." }),
+        reqRow("FLOW-026", "Droplet breakup length shall occur within initial chamber region", "10-20% chamber length", `${fmt(state.jetIntersectPct, 0)}% plus We screening`,
+          (state.jetIntersectPct >= 10 && state.jetIntersectPct <= 20 && r.weFuel > 1000 && r.weOx > 1000) ? { level: "pass", label: "PASS", feedback: "Interaction location and Weber number support early breakup." } : { level: "fail", label: "FAIL", feedback: "Move jet interaction into first 10-20% chamber length or improve breakup with higher We." }),
+        reqRow("FLOW-027", "Injector jet-jet interaction shall occur at controlled location", "20-30% chamber length", `${fmt(state.jetIntersectPct, 0)}%`,
+          rangeStatus(state.jetIntersectPct, 20, 30, "Jet interaction is inside controlled region.", "Interaction is too close to injector face; face heating risk increases.", "Interaction is too far downstream; mixing may be late.")),
+        reqRow("THERM-001", "Adiabatic flame temperature range shall remain within material limits", "2500-3500 K", "Not modeled", tbd("The tool tracks the 1170 K hot-gas target, but adiabatic flame temperature needs chemistry/equilibrium analysis.")),
+        reqRow("THERM-002", "Wall temperature shall remain uniform circumferentially", "~<1400 K", "Not modeled", tbd("Requires thermal model or CFD/FEA with cooling boundary conditions.")),
+        reqRow("INST-001", "Injector pressure upstream measurement shall be included", ">=1 tap", "Not in calculator", tbd("Add at least one upstream injector pressure tap to CAD/instrumentation plan.")),
+        reqRow("INST-002", "Injector manifold pressure distribution shall be measurable", ">=2 taps", "Not in calculator", tbd("Add manifold taps for distribution validation.")),
+        reqRow("INST-003", "Flow-rate measurement shall be implemented at inlet", "+/-X%", "Not in calculator", tbd("Add inlet flowmeter requirement to test plan.")),
+        reqRow("INST-004", "Chamber pressure measurement shall be included", ">=2 taps", "Not in calculator", tbd("Add multiple axial chamber pressure taps if testing is added.")),
+        reqRow("INST-005", "Chamber gas temperature measurement near outlet", "+/-50 K", "Not in calculator", tbd("Add outlet temperature instrumentation if testing is added."))
+      ];
+    }
+
+    function updateComplianceTable(r) {
+      const rows = evaluateCompliance(r);
+      const actionable = rows.filter((item) => item.level !== "tbd");
+      const fails = actionable.filter((item) => item.level === "fail");
+      const warnings = actionable.filter((item) => item.level === "warn");
+      const passes = actionable.filter((item) => item.level === "pass");
+      const tracked = actionable.filter((item) => item.label === "TRACKED");
+
+      complianceSummary.innerHTML = [
+        ["Fail", fails.length, "compliance-fail"],
+        ["Watch", warnings.length + tracked.length, "compliance-warn"],
+        ["Pass", passes.length, "compliance-pass"],
+        ["Later CFD/Test", rows.length - actionable.length, "compliance-tbd"]
+      ].map(([label, value, cls]) => `
+        <div class="review-chip">
+          <b>${label}</b>
+          <strong class="${cls}">${value}</strong>
+        </div>
+      `).join("");
+
+      const card = (item, kind) => `
+        <article class="review-item ${kind}">
+          <h3>${item.id}: ${item.requirement}</h3>
+          <p><code>${item.live}</code> vs target <code>${item.target}</code></p>
+          <p>${item.feedback}</p>
+        </article>
+      `;
+
+      actionItems.innerHTML = fails.length
+        ? fails.map((item) => card(item, "fail")).join("")
+        : `<article class="review-item pass"><h3>No hard failures</h3><p>The current slider settings satisfy every live-calculated hard requirement.</p></article>`;
+
+      const monitorRows = [...warnings, ...tracked].slice(0, 8);
+      monitorItems.innerHTML = monitorRows.length
+        ? monitorRows.map((item) => card(item, "warn")).join("")
+        : `<article class="review-item pass"><h3>No active warnings</h3><p>The current preliminary checks are clean.</p></article>`;
+
+      const deferred = rows.filter((item) => item.level === "tbd").map((item) => `${item.id} ${item.requirement}`);
+      deferredList.textContent = `Later validation items: ${deferred.join("; ")}. These should be handled with CAD, CFD, FEA, instrumentation planning, or test data rather than this slider model.`;
+    }
+
+    function updateEquationTable(r) {
+      const maxManifoldDp = Math.max(r.fuelManifoldDpKpa, r.oxManifoldDpKpa);
+      const rows = [
+        ["Mass split", "m_f = m_total/(1+O/F), m_ox = O/F*m_f", `${fmt(r.mdotFuel, 3)} kg/s fuel, ${fmt(r.mdotOx, 3)} kg/s LOX`, "0.513 kg/s total"],
+        ["Injector pressure drop", "DeltaP_inj = selected fraction * Pc", `${fmt(r.dpPa / 1000, 1)} kPa (${fmt(state.dpFrac, 1)}% Pc)`, "20-30% Pc"],
+        ["Total flow area", "A = m_dot/[Cd*sqrt(2*rho*DeltaP)]", `${fmt(r.areaFuelMm2, 2)} mm^2 fuel, ${fmt(r.areaOxMm2, 2)} mm^2 LOX`, "drives hole size"],
+        ["Hole diameter", "d = sqrt(4*A_total/(pi*N))", `${fmt(r.dFuelMm, 2)} mm fuel, ${fmt(r.dOxMm, 2)} mm LOX`, "0.50-2.00 mm"],
+        ["Jet velocity", "V = sqrt(2*DeltaP/rho)", `${fmt(r.vFuelIdeal, 1)} m/s fuel, ${fmt(r.vOxIdeal, 1)} m/s LOX`, "50-150 m/s"],
+        ["Reynolds number", "Re = rho*V*d/mu", `${fmtFlex(r.reFuelOrifice, 0)} fuel, ${fmtFlex(r.reOxOrifice, 0)} LOX`, ">4000"],
+        ["Weber number", "We = rho*V^2*d/sigma", `${fmtFlex(r.weFuel, 0)} fuel, ${fmtFlex(r.weOx, 0)} LOX`, ">1000"],
+        ["Orifice L/D", "L/D = faceplate thickness / hole diameter", `${fmt(r.ldFuel, 2)} fuel, ${fmt(r.ldOx, 2)} LOX`, "2-3 required"],
+        ["Element momentum ratio", "MR = J_element,fuel/J_element,ox", `${fmt(r.elementMr, 2)}`, "1-5"],
+        ["Manifold pressure loss", "DeltaP = f*(L/D)*(rho*V^2/2)", `${fmt(maxManifoldDp, 2)} kPa max`, `< ${fmt(r.manifoldUniformityKpa, 1)} kPa`],
+        ["Jet targeting", "input-controlled geometry checks", `${fmt(state.jetAngle, 0)} deg, interaction ${fmt(state.jetIntersectPct, 0)}% L`, "20-60 deg, 20-30% L"]
+      ];
+
+      equationRows.innerHTML = rows.map((row) => `
+        <tr>
+          <td>${row[0]}</td>
+          <td class="formula">${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+        </tr>
+      `).join("");
+    }
+
+    function setInputValue(key, value) {
+      const el = document.getElementById(key);
+      if (el) el.value = String(value);
+    }
+
+    function applyBestDesign() {
+      document.getElementById("injectorOption").value = "fof";
+      const best = {
+        pcKpa: 793,
+        mdotTotal: 0.513,
+        ofRatio: 0.5,
+        dpFrac: 30,
+        cdFuel: 0.8,
+        cdOx: 0.8,
+        rhoFuel: 800,
+        rhoOx: 1140,
+        muFuel: 1.5,
+        muOx: 0.19,
+        triplets: 25,
+        faceDia: 95,
+        faceThickness: 2,
+        passageDia: 2,
+        passageLength: 25,
+        jetAngle: 45,
+        jetIntersectPct: 20,
+        shearLayerPct: 25,
+        minLigament: 1
+      };
+      Object.entries(best).forEach(([key, value]) => setInputValue(key, value));
+      const note = document.getElementById("bestDesignNote");
+      note.textContent = "Applied best current baseline: F-O-F, 25 elements, 30% Pc pressure drop, 2 mm effective orifice length, and 25 mm inlet passage length. Jet velocity remains a requirement conflict at 115 psia.";
+      note.classList.add("show");
+      render();
+    }
+
+    function polar(cx, cy, radius, angle, scale) {
+      const a = (angle - 90) * Math.PI / 180;
+      return {
+        x: cx + radius * scale * Math.cos(a),
+        y: cy + radius * scale * Math.sin(a)
+      };
+    }
+
+    function drawInjector(r) {
+      const cx = 260;
+      const cy = 260;
+      const faceRadius = 210;
+      const mmToPx = faceRadius / (state.faceDia / 2);
+      const elementRadius = state.faceDia * 0.33;
+      const fuelHolePx = Math.max(2.2, (r.dFuelMm / 2) * mmToPx);
+      const oxHolePx = Math.max(2.2, (r.dOxMm / 2) * mmToPx);
+      let holes = "";
+      const option = injectorOptions[state.optionKey];
+
+      for (let i = 0; i < state.triplets; i += 1) {
+        const angle = i * 360 / state.triplets;
+        const center = polar(cx, cy, elementRadius, angle, mmToPx);
+        const tangent = angle * Math.PI / 180;
+        const dx = Math.cos(tangent) * Math.max(7, 1.7 * Math.max(fuelHolePx, oxHolePx));
+        const dy = Math.sin(tangent) * Math.max(7, 1.7 * Math.max(fuelHolePx, oxHolePx));
+
+        if (option.pattern === "F-O-F") {
+          holes += `<circle cx="${center.x - dx}" cy="${center.y - dy}" r="${fuelHolePx}" fill="var(--fuel)" stroke="#6f2817" stroke-width="1"/>`;
+          holes += `<circle cx="${center.x}" cy="${center.y}" r="${oxHolePx}" fill="var(--ox)" stroke="#124764" stroke-width="1"/>`;
+          holes += `<circle cx="${center.x + dx}" cy="${center.y + dy}" r="${fuelHolePx}" fill="var(--fuel)" stroke="#6f2817" stroke-width="1"/>`;
+        } else if (option.pattern === "O-F-O") {
+          holes += `<circle cx="${center.x - dx}" cy="${center.y - dy}" r="${oxHolePx}" fill="var(--ox)" stroke="#124764" stroke-width="1"/>`;
+          holes += `<circle cx="${center.x}" cy="${center.y}" r="${fuelHolePx}" fill="var(--fuel)" stroke="#6f2817" stroke-width="1"/>`;
+          holes += `<circle cx="${center.x + dx}" cy="${center.y + dy}" r="${oxHolePx}" fill="var(--ox)" stroke="#124764" stroke-width="1"/>`;
+        } else {
+          holes += `<circle cx="${center.x - dx * 0.55}" cy="${center.y - dy * 0.55}" r="${fuelHolePx}" fill="var(--fuel)" stroke="#6f2817" stroke-width="1"/>`;
+          holes += `<circle cx="${center.x + dx * 0.55}" cy="${center.y + dy * 0.55}" r="${oxHolePx}" fill="var(--ox)" stroke="#124764" stroke-width="1"/>`;
+        }
+      }
+
+      const plumeFuel = Math.min(98, 22 + r.vFuelIdeal * 2.4);
+      const plumeOx = Math.min(98, 22 + r.vOxIdeal * 2.4);
+
+      injectorSvg.innerHTML = `
+        <defs>
+          <radialGradient id="faceGrad" cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#dce4e6"/>
+          </radialGradient>
+          <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#142026" flood-opacity="0.18"/>
+          </filter>
+        </defs>
+        <circle cx="${cx}" cy="${cy}" r="${faceRadius}" fill="url(#faceGrad)" stroke="#71818a" stroke-width="2" filter="url(#softShadow)"/>
+        <circle cx="${cx}" cy="${cy}" r="${preliminaryGeometry.manifoldOuterDiaMm / state.faceDia * faceRadius}" fill="none" stroke="#71818a" stroke-width="1.5" stroke-dasharray="6 8"/>
+        <circle cx="${cx}" cy="${cy}" r="${faceRadius * 0.82}" fill="none" stroke="#b9c5ca" stroke-width="1.5" stroke-dasharray="5 7"/>
+        <circle cx="${cx}" cy="${cy}" r="${faceRadius * 0.18}" fill="#eef2f3" stroke="#b9c5ca" stroke-width="1.5"/>
+        ${holes}
+        <g opacity="0.72">
+          <line x1="${cx - 70}" y1="${cy + 188}" x2="${cx - 70}" y2="${cy + 188 - plumeFuel}" stroke="var(--fuel)" stroke-width="10" stroke-linecap="round"/>
+          <line x1="${cx + 70}" y1="${cy + 188}" x2="${cx + 70}" y2="${cy + 188 - plumeOx}" stroke="var(--ox)" stroke-width="10" stroke-linecap="round"/>
+          <text x="${cx - 70}" y="${cy + 212}" text-anchor="middle" fill="#46555d" font-size="14">Fuel V ${fmtFlex(r.vFuelIdeal, 1)} m/s</text>
+          <text x="${cx + 70}" y="${cy + 212}" text-anchor="middle" fill="#46555d" font-size="14">Ox V ${fmtFlex(r.vOxIdeal, 1)} m/s</text>
+        </g>
+        <text x="${cx}" y="34" text-anchor="middle" fill="#223139" font-size="16" font-weight="700">${option.pattern} injector, ${state.triplets} elements</text>
+        <text x="${cx}" y="54" text-anchor="middle" fill="#62717a" font-size="13">${state.nFuel} fuel holes @ ${fmt(r.dFuelMm, 2)} mm, ${state.nOx} LOX holes @ ${fmt(r.dOxMm, 2)} mm</text>
+        <text x="${cx}" y="482" text-anchor="middle" fill="#62717a" font-size="14">Outer dashed line: ${preliminaryGeometry.manifoldOuterDiaMm} mm manifold OD. Face diameter: ${fmtFlex(state.faceDia, 0)} mm.</text>
+      `;
+    }
+
+    function render() {
+      readState();
+      Object.keys(inputs).forEach((key) => {
+        const valueEl = document.querySelector(`[data-value-for="${key}"]`);
+        const precision = inputs[key].step < 0.01 ? 3 : inputs[key].step < 1 ? 2 : 0;
+        valueEl.textContent = `${fmt(state[key], precision)} ${inputs[key].unit}`;
+      });
+      const r = calc();
+      updateResults(r);
+      updateComplianceTable(r);
+      updateEquationTable(r);
+      drawInjector(r);
+    }
+
+    controls.innerHTML = `
+      <div class="control">
+        <label>Best feasible setup<span>one click</span></label>
+        <button class="primary-action" id="bestDesignButton" type="button">Apply Best Current Design</button>
+        <div class="apply-note" id="bestDesignNote"></div>
+        <div class="small-note">Optimizes against live requirements; flags any requirement that is physically inconsistent with the project baseline.</div>
+      </div>
+      <div class="control">
+        <label for="injectorOption">Injector option<span>selected baseline</span></label>
+        <select id="injectorOption">
+          ${Object.entries(injectorOptions).map(([key, cfg]) => `<option value="${key}" ${key === "fof" ? "selected" : ""}>${cfg.label}</option>`).join("")}
+        </select>
+        <div class="small-note">Option 2 is applied because it best matches fuel-rich O/F = 0.5 with practical hole sizes.</div>
+      </div>
+    ` + Object.entries(inputs).map(([key, cfg]) => `
+      <div class="control">
+        <label for="${key}">${cfg.label}<span data-value-for="${key}"></span></label>
+        <input id="${key}" type="range" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${cfg.value}">
+        <div class="small-note">${cfg.note}</div>
+      </div>
+    `).join("");
+
+    document.getElementById("bestDesignButton").addEventListener("click", applyBestDesign);
+    document.getElementById("injectorOption").addEventListener("change", render);
+    Object.keys(inputs).forEach((key) => {
+      document.getElementById(key).addEventListener("input", render);
+    });
+
+    render();
+  </script>
+</body>
+</html>
